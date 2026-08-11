@@ -1,13 +1,7 @@
-
 # HelloID-Conn-Prov-Target-Moodle
 
-| :warning: Warning |
-|:---------------------------|
-| Note that this connector is "a work in progress" and therefore not ready to use in your production environment. |
-
-| :information_source: Information |
-|:---------------------------|
-| This repository contains the connector and configuration code only. The implementer is responsible to acquire the connection details such as username, password, certificate, etc. You might even need to sign a contract or agreement with the supplier before implementing this connector. Please contact the client's application manager to coordinate the connector requirements. |
+> [!IMPORTANT]
+> This repository contains the connector and configuration code only. The implementer is responsible to acquire the connection details such as username, password, certificate, etc. You might even need to sign a contract or agreement with the supplier before implementing this connector. Please contact the client's application manager to coordinate the connector requirements.
 
 <p align="center">
   <img src="https://www.tools4ever.nl/connector-logos/moodle-logo.png" width="500">
@@ -18,19 +12,27 @@
 - [HelloID-Conn-Prov-Target-Moodle](#helloid-conn-prov-target-moodle)
   - [Table of contents](#table-of-contents)
   - [Introduction](#introduction)
-  - [REST API](#rest-api)
-    - [Lifecycle events](#lifecycle-events)
+  - [Supported features](#supported-features)
   - [Getting started](#getting-started)
+    - [HelloID Icon URL](#helloid-icon-url)
+    - [Requirements](#requirements)
     - [Add web service](#add-web-service)
     - [Manage token](#manage-token)
-    - [Test connection](#test-connection)
-    - [Debugging](#debugging)
-  - [Connection settings](#connection-settings)
-    - [Prerequisites](#prerequisites)
-    - [Remarks](#remarks)
-      - [Account mapping](#account-mapping)
-      - [Accounts retrieved based on `$account.email`](#accounts-retrieved-based-on-accountemail)
-      - [Creation / correlation process](#creation--correlation-process)
+    - [Enable properties in the UI](#enable-properties-in-the-ui)
+    - [Enable properties in the UI](#enable-properties-in-the-ui-1)
+    - [Increase maximum number of users returned per page](#increase-maximum-number-of-users-returned-per-page)
+    - [Connection settings](#connection-settings)
+    - [Correlation configuration](#correlation-configuration)
+    - [Field mapping](#field-mapping)
+    - [Account Reference](#account-reference)
+  - [Remarks](#remarks)
+    - [Correlation](#correlation)
+    - [Password](#password)
+    - [DeletedAccounts](#deletedaccounts)
+    - [Import script](#import-script)
+  - [Development resources](#development-resources)
+    - [API endpoints](#api-endpoints)
+    - [API documentation](#api-documentation)
   - [Getting help](#getting-help)
   - [HelloID docs](#helloid-docs)
 
@@ -38,36 +40,28 @@
 
 _HelloID-Conn-Prov-Target-Moodle_ is a _target_ connector. Moodle is an open source learning management system (LMS) that provides a platform for creating and managing online courses and educational resources. Moodle offers web services APIs that allow developers to access and integrate the functionality of Moodle with other applications and systems.
 
-## REST API
+## Supported features
 
-The Moodle REST API uses a RESTful architecture, where each action is represented as a URL endpoint and the HTTP method (GET, POST, PUT, DELETE, etc.) is used to indicate the desired operation. The parameters for the action should be included in the request body in JSON format. For example, to create a new user in Moodle, you could send a POST request to the `/webservice/rest/server.php?moodlewsrestformat=json&wsfunction=core_user_create_users` endpoint, with the user information in the request body as follows:
+The following features are available:
 
-```json
-{
-  "users": [
-    {
-      "username": "johnsmith",
-      "password": "mypassword",
-      "firstname": "John",
-      "lastname": "Smith",
-      "email": "john.smith@example.com",
-      "auth": "manual"
-    }
-  ]
-}
-```
-
-### Lifecycle events
-
-The following lifecycle events are available:
-
-| Event  | Description | Notes |
-|---	 |---	|---	|
-| create.ps1 | Create (or update) and correlate an account | - |
+| Feature                                   | Supported | Actions         | Remarks                       |
+| ----------------------------------------- | --------- | --------------- | ----------------------------- |
+| **Account Lifecycle**                     | ✅         | Create, Update, |                               |
+| **Permissions**                           | ❌         |                 |                               |
+| **Resources**                             | ❌         | -               |                               |
+| **Entitlement Import: Accounts**          | ✅         | -               | No account access is imported |
+| **Entitlement Import: Permissions**       | ❌         | -               |                               |
+| **Governance Reconciliation Resolutions** | ❌         | -               |                               |
 
 ## Getting started
 
-In order to use the Moodle REST API, a web service must be created with the correct functions / capabilities and corresponding users who are allowed to access the API.
+### HelloID Icon URL
+URL of the icon used for the HelloID Provisioning target system.
+```
+https://raw.githubusercontent.com/Tools4everBV/HelloID-Conn-Prov-Target-Moodle/refs/heads/main/Icon.png
+```
+
+### Requirements
 
 ### Add web service
 
@@ -77,14 +71,7 @@ Go to the `Site administration > Server > Web Services > External services` sect
 
 When creating a new web service, you will need to provide a name for the service, as well as a short description and choose which function or capabilities the service will have access to.
 
-The HelloID connector uses the API functions listed in the table below.
-
-| Functions     | Description |
-| ------------ | ----------- |
-| core_user_get_users_by_field | Get users by specific field |
-| core_user_create_users | Create new users |
-| core_user_update_users | Update users by specific field |
-| core_webservice_get_site_info | Gets site info for testing the webservice |
+The HelloID connector uses the API functions listed in the [API endpoints](#api-endpoints) table.
 
 ### Manage token
 
@@ -96,79 +83,123 @@ Go to the `Site administration > Server > Web Services > Manage tokens` section.
 3. Select the desired user and service, and provide a name for the token.
 4. Click on the `Save changes` button to generate the token.
 
+### Enable properties in the UI
+
+Go to `Site administration > Users > Permissions > User policies` section. 
+
+1. Locate the field labeled **Show user identity**.
+2. Enable all fields that also exist in the fieldmapping.
+
+### Enable properties in the UI
+
+Go to `Site administration > Users > Permissions > User policies` section. 
+
+1. Locate the field labeled **Show user identity**.
+2. Enable all fields that also exist in the fieldmapping.
+
+### Increase maximum number of users returned per page
+
+Go to `Site administration > Users > Permissions > User policies` section. 
+
+1. Locate the field labeled **Maximum users per page**.
+2. Increase the number to a number that is higher than the total number of users in your Moodle environment.
+
 > :exclamation: It's important to note that the specific steps for creating a web service and token may vary depending on the version of Moodle you are using, as well as any additional plugins or customizations you have installed on your site. It may be helpful to consult the documentation or support resources for your specific Moodle setup if you need more detailed instruction.
 
-### Test connection
-
-To test the newly created token:
-
-Go to the `Site administration > Development > Web service test client` section.
-
-1. Set the `authentication` method to `token`.
-2. Choose to choose the `REST` protocol.
-3. Select the function `core_webservice_get_site_info` and click `select`.
-4. Paste your token and click `Execute`.
-
-### Debugging
-
-If the connection to moodle is not established, you can toggle debug logging.
-
-Go to the `Site administration > Development > Debugging` section.
-
-At the section `Debug messages` select the option `DEVELOPER: extra Moodle debug messages for developers`
-
-## Connection settings
+### Connection settings
 
 The following settings are required to connect to the API.
 
-| Setting| Description| Example | Mandatory  |
-| ------------ | -----------| ----------- | ----------- |
-| Token | The Token to connect to the API | 0ab0000c00000000000d00000e000000  |Yes
-| BaseUrl | The URL to the API | http://localhost | Yes
+| Setting | Description                     | Mandatory |
+| ------- | ------------------------------- | --------- |
+| Token   | The Token to connect to the API | Yes       |
+| BaseUrl | The URL to the API              | Yes       |
 
-### Prerequisites
+### Correlation configuration
 
-- [Webservice](#add-web-service)
-- [API Token](#manage-token)
+The correlation configuration is used to specify which properties will be used to match an existing account within _Moodle_ to a person in _HelloID_.
 
-### Remarks
+| Setting                   | Value                             |
+| ------------------------- | --------------------------------- |
+| Enable correlation        | `True`                            |
+| Person correlation field  | `PersonContext.Person.ExternalId` |
+| Account correlation field | `username`                        |
 
-#### Account mapping
+> [!TIP]
+> _For more information on correlation, please refer to our correlation [documentation](https://docs.helloid.com/en/provisioning/target-systems/powershell-v2-target-systems/correlation.html) pages_.
 
-Currently, the account mapping only contains basic information. You will need to adjust this accordingly.
+### Field mapping
 
-> :exclamation: be aware that the `password` is mandatory and cannot be left empty.
+The field mapping can be imported by using the _fieldMapping.json_ file.
 
-```powershell
-# Account mapping
-$account = [PSCustomObject]@{
-    username  = 'stuntman14'
-    firstname = $p.Name.GivenName
-    lastname  = $p.Name.FamilyName
-    email     = $p.Contact.Business.Email
+### Account Reference
 
-    # The password is a mandatory field and cannot be left empty
-    password  = ''
-}
-```
+The account reference is populated with the property `id` property from _Moodle_
 
-#### Accounts retrieved based on `$account.email`
+## Remarks
 
-Currently, accounts are retrieved using the `email` parameter.
+### Correlation
+- **Powershell V1 difference** The PowerShell v1 version of the Moodle connector used `email` as the correlation field. Since the v1 version mapped `externalId` to `username`, `username` has now been selected as the correlation field. If your implementation does not populate `username` with `externalId`, `email` can still be used in the correlation configuration. Both properties `email` and `username` can be used as correlation field.
 
-#### Creation / correlation process
+### Password
 
-A new functionality is the possibility to update the account in the target system during the correlation process. By default, this behavior is disabled. Meaning, the account will only be created or correlated.
+- **Required:** The `password` property is required when creating a user and cannot be empty.
 
-You can change this behavior in the `create.ps1` by setting the boolean `$updatePerson` to the value of `$true`.
+- **Password requirements:**
+  - Be at least **14 characters** long.
+  - Contain at least **one digit** (`0-9`).
+  - Contain at least **one uppercase letter** (`A-Z`).
+  - Not be based on a single dictionary word (e.g., `password`). Consider using multiple words or a passphrase instead.
+  - Not contain repeated characters beyond the allowed limit.
+  - Not be found in known online breached password collections.
 
-> Be aware that this might have unexpected implications.
+### DeletedAccounts
+- **Deleted accounts returned by the API**: When users are deleted through the Moodle UI, it may take some time before they are no longer returned by API `GET` requests. This delay can affect the behavior of the `update.ps1` and `import.ps1` scripts.
+
+### Import script
+- **Enable properties in the UI** The import script only works properly when some fields are enabled in the UI. Enable all fields that exist in the fieldmapping.
+
+  - To update this setting, follow these steps:
+
+    Go to `Site administration > Users > Permissions > User policies` section. 
+
+    1. Locate the field labeled **Show user identity**.
+    2. Enable all fields that also exist in the fieldmapping.
+
+- **No pagination** The Moodle API documentation does not clearly explain how pagination works for the `core_user_search_identity` endpoint. As a workaround, set the **Maximum users per page** value to a number that is higher than the total number of users in your Moodle environment. This ensures that all users are returned in a single request.
+
+  - To update this setting, follow these steps:
+
+    Go to `Site administration > Users > Permissions > User policies` section. 
+
+    1. Locate the field labeled **Maximum users per page**.
+    2. Increase the number to a number that is higher than the total number of users in your Moodle environment.
+
+- **Full name**: The field mapping uses the `firstName` and `lastName` fields because the API create request expects these parameters. However, the import response returns a `fullName` property, which is a combination of `firstName` and `lastName`. The import script splits the fullname field into firstName and lastName based on the first space. If this behavior does not meet your requirements, it can be adjusted by modifying the hardcoded mapping in the import script.
+
+## Development resources
+
+### API endpoints
+
+The following endpoints are used by the connector
+
+| Endpoint                     | HTTP Method | Description                      |
+| ---------------------------- | ----------- | -------------------------------- |
+| core_user_get_users_by_field | GET         | Retrieve single user information |
+| core_user_search_identity    | GET         | Retrieve user information        |
+| core_user_create_users       | POST        | Create user information          |
+| core_user_update_users       | POST        | Update user information          |
+
+### API documentation
+
+The API documentation is accessible after authentication. Log in to your Moodle environment and navigate to:
+
+https://<YourMoodleEnvironment>/admin/webservice/documentation.php
 
 ## Getting help
 
-> _For more information on how to configure a HelloID PowerShell connector, please refer to our [documentation](https://docs.helloid.com/hc/en-us/articles/360012558020-Configure-a-custom-PowerShell-target-system) pages_
-
-> _If you need help, feel free to ask questions on our [forum](https://forum.helloid.com)_
+> [!TIP]
+> _For more information on how to configure a HelloID PowerShell connector, please refer to our [documentation](https://docs.helloid.com/en/provisioning/target-systems/powershell-v2-target-systems.html) pages_.
 
 ## HelloID docs
 
